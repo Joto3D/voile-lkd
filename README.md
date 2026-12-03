@@ -8,6 +8,7 @@
 
 ## Contents
 
+- [Install this fork's build](#install-this-forks-build)
 - [How it works](#how-it-works)
 - [What is inside](#what-is-inside)
 - [Building](#building)
@@ -15,6 +16,17 @@
 - [Documentation](#documentation)
 - [License](#license)
 - [Related repositories](#related-repositories)
+
+## Install this fork's build
+
+This fork adds an offline network policy (`FEXDARWIN_NET_POLICY`), which [HellForge for macOS](https://github.com/Joto3D/HellForge/tree/macos-port) needs. A prebuilt engine for Voile v26.3.0-26 is on the [releases page](https://github.com/Joto3D/voile-lkd/releases). To install it with HellForge and Neptune's DLSS bridge, on an Apple silicon Mac with Obelisk:
+
+```bash
+git clone https://github.com/Joto3D/hd2-dlss-metalfx && cd hd2-dlss-metalfx
+./install.sh
+```
+
+It puts the engine into Obelisk's development runtime (`Voile/current`), backs up the file it replaces, and `./install.sh uninstall` restores it. Without the policy variables the engine behaves like Voile's own.
 
 ## How it works
 
