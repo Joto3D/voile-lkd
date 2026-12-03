@@ -1,5 +1,6 @@
 #!/bin/bash
 # Build FEXCore (stage 1) and the fexdarwin host (stage 2). Usage: scripts/build.sh [clean]
+# FEX's bundled fmt is used even when Homebrew has one: the stage-1 target list below names its `fmt` target.
 # Both stages build in Release without FEX's assertions; ASSERTIONS=ON turns them on in both, as the two must agree
 # (several FEXCore structs change layout with them).
 set -euo pipefail
@@ -18,7 +19,8 @@ if [ ! -f "$B1/build.ninja" ] || ! grep -qx "ENABLE_ASSERTIONS:BOOL=$ASSERTIONS"
     -DBUILD_TESTING=OFF -DBUILD_THUNKS=OFF -DBUILD_FEXCONFIG=OFF -DENABLE_CCACHE=OFF \
     -DENABLE_GDB_SYMBOLS=OFF -DENABLE_ASSERTIONS="$ASSERTIONS" -DENABLE_OFFLINE_TELEMETRY=OFF \
     -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
-    -DOVERRIDE_VERSION="FEX-${FEX_COMMIT:0:9}-darwin" -DOVERRIDE_HASH="$FEX_COMMIT"
+    -DOVERRIDE_VERSION="FEX-${FEX_COMMIT:0:9}-darwin" -DOVERRIDE_HASH="$FEX_COMMIT" \
+    -DCMAKE_DISABLE_FIND_PACKAGE_fmt=TRUE
 fi
 ninja -j "${JOBS:-4}" -C "$B1" FEXCore FEXCore_Base JemallocDummy cephes_128bit softfloat_3e fmt xxhash
 cmake -G Ninja -S "$HERE" -B "$B2" -DCMAKE_BUILD_TYPE=Release -DFEX_ASSERTIONS="$ASSERTIONS" -DFEX_SOURCE_DIR="$FEX_SRC" -DFEX_BUILD_DIR="$B1" -DLKD_DIR="$HERE/../lkd" -DCMAKE_C_COMPILER=/usr/bin/clang -DCMAKE_CXX_COMPILER=/usr/bin/clang++
