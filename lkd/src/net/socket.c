@@ -15,6 +15,7 @@
 #include <unistd.h>
 
 #include "net_priv.h"
+#include "netpolicy.h"
 
 #define LX_SOMAXCONN 4096          /* net.core.somaxconn default since 5.4 */
 #define LX_SIOCATMARK 0x8905
@@ -526,6 +527,10 @@ static int64_t sock_connect(lkd_task *t, lkd_fdobj *o, uint64_t addr, uint32_t a
     struct net_haddr ha;
     int r = net_addr_from_bytes(t, sk, raw, alen, 0, &ha);
     if (r < 0) return r;
+    if (sk->domain == LX_AF_INET || sk->domain == LX_AF_INET6) {
+        int pr = lkd_net_policy_check(sk->type, (struct sockaddr *)&ha.ss);
+        if (pr < 0) return pr;
+    }
     int err = atomic_exchange(&sk->pending_err, 0);
     if (err && atomic_load(&sk->connecting)) { atomic_store(&sk->connecting, 0); net_haddr_done(&ha); return -err; }
     struct hop h = { o->host_fd, (struct sockaddr *)&ha.ss, ha.len, 1 };

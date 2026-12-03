@@ -203,6 +203,7 @@ extern "C" int fexdarwin_lkd_install_stdio(lkd_task* t);
 extern "C" int fexdarwin_lkd_bind(const char* guest_path, const char* host_dir, int ro);
 extern "C" void fexdarwin_lkd_root_ro(int ro);
 extern "C" void fexdarwin_lkd_register_cpuid(void);
+extern "C" int lkd_net_policy_configure(int loopback_only, const char* allow_file);
 
 int RunWithLkd(const Args& A, const HostOptions& Opt) {
   lkd_config Cfg {};
@@ -270,6 +271,16 @@ int RunWithLkd(const Args& A, const HostOptions& Opt) {
       }
       if (Opt.Trace) fprintf(stderr, "[fexdarwin] bind %s -> %s%s\n", Guest.c_str(), Hostp.c_str(), Ro ? " (ro)" : "");
     }
+  }
+
+  // Offline policy: read once into host memory and removed from the host environment. Every guest process is a host
+  // fork of this one, so all inherit it (wineserver included) and the guest cannot clear it.
+  if (const char* NP = getenv("FEXDARWIN_NET_POLICY"); NP && *NP) {
+    if (strcmp(NP, "loopback-only") != 0) { fprintf(stderr, "[fexdarwin] unknown FEXDARWIN_NET_POLICY %s\n", NP); return 2; }
+    const char* Allow = getenv("FEXDARWIN_NET_ALLOW_UDP");
+    if (lkd_net_policy_configure(1, Allow) != 0) { fprintf(stderr, "[fexdarwin] cannot read FEXDARWIN_NET_ALLOW_UDP %s\n", Allow); return 2; }
+    unsetenv("FEXDARWIN_NET_POLICY");
+    unsetenv("FEXDARWIN_NET_ALLOW_UDP");
   }
 
   std::vector<std::string> Envp = A.Env;

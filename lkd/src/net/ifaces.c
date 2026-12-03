@@ -34,6 +34,7 @@
 #include <unistd.h>
 
 #include "net_priv.h"
+#include "netpolicy.h"
 
 #define NIF_MAX 16
 #define NADDR_MAX 64
@@ -535,7 +536,8 @@ static int route_list(const struct nif *v, int n, int family, uint8_t gw[4][16],
         }
     }
     char ifn[4][IFNAMSIZ];
-    int d = host_defaults(family == LX_AF_INET6 ? AF_INET6 : AF_INET, gw, ifn, 4);
+    /* offline policy: the namespace has no usable default route */
+    int d = lkd_net_policy_active() ? 0 : host_defaults(family == LX_AF_INET6 ? AF_INET6 : AF_INET, gw, ifn, 4);
     for (int i = 0; i < d; i++) {
         const struct nif *f = nif_of_host(v, n, ifn[i]);
         if (f) out[c++] = (struct nroute){ .family = family, .gw = gw[i], .f = f };   /* else not visible to the guest */

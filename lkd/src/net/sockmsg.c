@@ -19,6 +19,7 @@
 #include <unistd.h>
 
 #include "net_priv.h"
+#include "netpolicy.h"
 
 #define LX_UIO_MAXIOV 1024
 #define LX_SCM_MAX_FD 253
@@ -284,6 +285,8 @@ LKD_SYSCALL(sendto)
     if (addr && alen && sk->domain != LX_AF_NETLINK) {
         struct net_haddr ha;
         r = net_addr_from_guest(t, sk, addr, alen, 0, &ha);
+        if (r >= 0 && !is_stream(sk) && (sk->domain == LX_AF_INET || sk->domain == LX_AF_INET6))
+            r = lkd_net_policy_check(sk->type, (struct sockaddr *)&ha.ss);
         if (r >= 0) {
             /* a destination on a connected stream socket is ignored by tcp (EISCONN by unix_stream) */
             if (is_stream(sk)) r = net_sock_send(t, o, LKD_ARGP(1), LKD_ARGU(2), LKD_ARGI(3), NULL);
@@ -413,6 +416,10 @@ static int64_t do_sendmsg(lkd_task *t, int fd, uint64_t msg_gva, int flags)
         if (mh.msg_namelen < 0) { r = -LX_EINVAL; goto out; }
         r = net_addr_from_guest(t, sk, mh.msg_name, (uint32_t)mh.msg_namelen, 0, &ha);
         if (r < 0) goto out;
+        if (sk->domain == LX_AF_INET || sk->domain == LX_AF_INET6) {
+            r = lkd_net_policy_check(sk->type, (struct sockaddr *)&ha.ss);
+            if (r < 0) goto out;
+        }
         to = &ha;
     }
     uint8_t *hctl = NULL;
